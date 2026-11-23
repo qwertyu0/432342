@@ -59,6 +59,7 @@ fun HomeScreen(
 ) {
     var editing by remember { mutableStateOf<String?>(null) }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -121,6 +122,7 @@ fun HomeScreen(
             store = state.store,
             onDismiss = { editing = null },
         )
+    }
     }
 }
 
@@ -232,7 +234,7 @@ private fun Tiles() {
                 color = Pal.Card,
                 modifier = Modifier
                     .weight(1f)
-                    .height(130.dp),
+                    .height(112.dp),
             ) {
                 Text(
                     t,
@@ -373,42 +375,35 @@ private fun EditCellDialog(
     var price by remember(cell.id) { mutableStateOf(cell.price) }
     fun current() = cell.copy(title = title, price = price)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Ячейка меню") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Название") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("cell-title"),
-                )
-                OutlinedTextField(
-                    value = price,
-                    onValueChange = { price = it },
-                    label = { Text("Цена") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("cell-price"),
-                )
-                Row {
-                    TextButton(onClick = { onPickPhoto(current()) }) {
-                        Text(if (cell.image == null) "Выбрать фото" else "Сменить фото")
-                    }
-                    if (cell.image != null) {
-                        TextButton(onClick = { onRemovePhoto(current()) }) { Text("Убрать фото") }
-                    }
-                }
-                TextButton(onClick = onDeleteCell) { Text("Удалить ячейку", color = Pal.Red) }
-            }
-        },
-        confirmButton = {
+    EditorSheet(
+        title = "Ячейка меню",
+        onDismiss = onDismiss,
+        confirm = {
             TextButton(onClick = { onSave(current()) }, modifier = Modifier.testTag("cell-save")) { Text("Готово") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
-    )
+        dismiss = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    ) {
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it },
+            label = { Text("Название") },
+            modifier = Modifier.fillMaxWidth().testTag("cell-title"),
+        )
+        OutlinedTextField(
+            value = price,
+            onValueChange = { price = it },
+            label = { Text("Цена") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("cell-price"),
+        )
+        Row {
+            TextButton(onClick = { onPickPhoto(current()) }) {
+                Text(if (cell.image == null) "Выбрать фото" else "Сменить фото")
+            }
+            if (cell.image != null) {
+                TextButton(onClick = { onRemovePhoto(current()) }) { Text("Убрать фото") }
+            }
+        }
+        TextButton(onClick = onDeleteCell) { Text("Удалить ячейку", color = Pal.Red) }
+    }
 }

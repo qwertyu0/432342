@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +58,7 @@ fun TrackingScreen(
     val o = state.order
     val ready = o.status == OrderStatus.READY
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -147,8 +149,8 @@ fun TrackingScreen(
                 StoredImage(
                     store = state.store,
                     name = o.image,
-                    modifier = Modifier.padding(vertical = 16.dp).size(96.dp),
-                    placeholder = { Text("🍔", fontSize = 48.sp, modifier = Modifier.align(Alignment.Center)) },
+                    modifier = Modifier.padding(vertical = 16.dp).size(72.dp),
+                    placeholder = { Text("🍔", fontSize = 40.sp, modifier = Modifier.align(Alignment.Center)) },
                 )
                 HorizontalDivider(color = Pal.Line)
                 Spacer(Modifier.height(18.dp))
@@ -249,27 +251,33 @@ fun TrackingScreen(
             confirmButton = { TextButton(onClick = { info = null }) { Text("Закрыть") } },
         )
     }
+    }
 }
 
 @Composable
 private fun StepBar(current: Int) {
     val glyphs = listOf("🧾", "🍲", "🍔", "✓")
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        glyphs.forEachIndexed { i, g ->
-            val size = if (i == current) 56.dp else 44.dp
-            val bg = when {
-                i == current -> Pal.Orange
-                i < current -> Pal.Orange.copy(alpha = 0.55f)
-                else -> Pal.Chip
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Surface(shape = RoundedCornerShape(50), color = Pal.Chip, modifier = Modifier.width(330.dp).height(60.dp)) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                glyphs.forEachIndexed { i, g ->
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .background(if (i < current) Pal.Orange else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (i == current) {
+                            Box(Modifier.size(60.dp).clip(CircleShape).background(Pal.Orange), contentAlignment = Alignment.Center) {
+                                Text(g, fontSize = 26.sp, color = Color.White)
+                            }
+                        } else {
+                            Text(g, fontSize = 20.sp, color = if (i < current) Color.White else Pal.Soft)
+                        }
+                    }
+                }
             }
-            Box(
-                Modifier.size(size).clip(CircleShape).background(bg),
-                contentAlignment = Alignment.Center,
-            ) { Text(g, fontSize = if (i == current) 26.sp else 20.sp, color = Color.White) }
         }
     }
 }
@@ -295,67 +303,61 @@ private fun EditOrderDialog(
         address = address, distance = distance, noteTitle = noteTitle, note = note,
     )
 
-    fun field(label: String, value: String, tag: String, onChange: (String) -> Unit, singleLine: Boolean = true) =
-        @Composable {
-            OutlinedTextField(
-                value = value,
-                onValueChange = onChange,
-                label = { Text(label) },
-                singleLine = singleLine,
-                modifier = Modifier.fillMaxWidth().testTag(tag),
-            )
-        }
+    @Composable
+    fun Field(label: String, value: String, tag: String, singleLine: Boolean = true, onChange: (String) -> Unit) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            label = { Text(label) },
+            singleLine = singleLine,
+            modifier = Modifier.fillMaxWidth().testTag(tag),
+        )
+    }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Редактировать заказ") },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = status == OrderStatus.COOKING,
-                        onClick = {
-                            if (status == OrderStatus.READY && noteTitle == Order.READY_TITLE && note == Order.READY_NOTE) {
-                                noteTitle = Order.COOKING_TITLE; note = Order.COOKING_NOTE
-                            }
-                            status = OrderStatus.COOKING
-                        },
-                        label = { Text("Готовим") },
-                        modifier = Modifier.testTag("status-cooking"),
-                    )
-                    FilterChip(
-                        selected = status == OrderStatus.READY,
-                        onClick = {
-                            if (status == OrderStatus.COOKING && noteTitle == Order.COOKING_TITLE && note == Order.COOKING_NOTE) {
-                                noteTitle = Order.READY_TITLE; note = Order.READY_NOTE
-                            }
-                            status = OrderStatus.READY
-                        },
-                        label = { Text("Готов") },
-                        modifier = Modifier.testTag("status-ready"),
-                    )
-                }
-                field("Номер заказа", number, "f-number", { number = it })()
-                field("Дата и время", date, "f-date", { date = it })()
-                field("Сумма", total, "f-total", { total = it })()
-                field("Адрес ресторана", address, "f-address", { address = it }, singleLine = false)()
-                field("Расстояние", distance, "f-distance", { distance = it })()
-                field("Заголовок деталей", noteTitle, "f-note-title", { noteTitle = it })()
-                field("Подробности", note, "f-note", { note = it }, singleLine = false)()
-                TextButton(onClick = { onPickPhoto(current()) }) {
-                    Text(if (order.image == null) "Выбрать фото блюда" else "Сменить фото блюда")
-                }
-                if (order.image != null) {
-                    TextButton(onClick = { onSave(current().copy(image = null)) }) { Text("Убрать фото") }
-                }
-            }
-        },
-        confirmButton = {
+    EditorSheet(
+        title = "Редактировать заказ",
+        onDismiss = onDismiss,
+        confirm = {
             TextButton(onClick = { onSave(current()) }, modifier = Modifier.testTag("order-save")) { Text("Сохранить") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
-    )
+        dismiss = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = status == OrderStatus.COOKING,
+                onClick = {
+                    if (status == OrderStatus.READY && noteTitle == Order.READY_TITLE && note == Order.READY_NOTE) {
+                        noteTitle = Order.COOKING_TITLE; note = Order.COOKING_NOTE
+                    }
+                    status = OrderStatus.COOKING
+                },
+                label = { Text("Готовим") },
+                modifier = Modifier.testTag("status-cooking"),
+            )
+            FilterChip(
+                selected = status == OrderStatus.READY,
+                onClick = {
+                    if (status == OrderStatus.COOKING && noteTitle == Order.COOKING_TITLE && note == Order.COOKING_NOTE) {
+                        noteTitle = Order.READY_TITLE; note = Order.READY_NOTE
+                    }
+                    status = OrderStatus.READY
+                },
+                label = { Text("Готов") },
+                modifier = Modifier.testTag("status-ready"),
+            )
+        }
+        Field("Номер заказа", number, "f-number") { number = it }
+        Field("Дата и время", date, "f-date") { date = it }
+        Field("Сумма", total, "f-total") { total = it }
+        Field("Адрес ресторана", address, "f-address", singleLine = false) { address = it }
+        Field("Расстояние", distance, "f-distance") { distance = it }
+        Field("Заголовок деталей", noteTitle, "f-note-title") { noteTitle = it }
+        Field("Подробности", note, "f-note", singleLine = false) { note = it }
+        TextButton(onClick = { onPickPhoto(current()) }) {
+            Text(if (order.image == null) "Выбрать фото блюда" else "Сменить фото блюда")
+        }
+        if (order.image != null) {
+            TextButton(onClick = { onSave(current().copy(image = null)) }) { Text("Убрать фото") }
+        }
+    }
 }

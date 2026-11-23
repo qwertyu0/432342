@@ -8,12 +8,13 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -36,11 +37,15 @@ class AppUiTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private var scenario: ActivityScenario<MainActivity>? = null
 
-    // Часы вручную: иначе мигающий курсор в поле ввода не даёт Compose «успокоиться» под Robolectric.
-    private fun settle() { rule.mainClock.advanceTimeBy(600) }
+    private fun settle() {
+        if (rule.mainClock.autoAdvance) rule.waitForIdle() else rule.mainClock.advanceTimeBy(600)
+    }
+    // Пока в поле ввода мигает курсор, под Robolectric Compose не «успокаивается»:
+    // на время ввода текста часы переводим на ручной режим.
+    private fun manualClock() { rule.mainClock.autoAdvance = false }
+    private fun autoClock() { rule.mainClock.autoAdvance = true; rule.waitForIdle() }
     private fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        rule.mainClock.autoAdvance = false
         settle()
     }
     private fun recreate() { scenario!!.recreate(); settle() }
